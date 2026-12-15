@@ -13,8 +13,6 @@ use WP_REST_Request;
 
 defined( 'ABSPATH' ) || die();
 
-defined( 'WPCOMVIP__BLOCK_DATA_API__PARSE_TIME_ERROR_MS' ) || define( 'WPCOMVIP__BLOCK_DATA_API__PARSE_TIME_ERROR_MS', 500 );
-
 /**
  * Rest API that will be used to fetch block data.
  */
@@ -143,8 +141,6 @@ class RestApi {
 		$post_id = $params['id'];
 		$post    = get_post( $post_id );
 
-		$parse_time_start = microtime( true );
-
 		$content_parser = new ContentParser();
 		$parser_results = $content_parser->parse( $post->post_content, $post_id, $filter_options );
 
@@ -161,16 +157,6 @@ class RestApi {
 
 			// Return API-safe error with extra data (e.g. stack trace) removed.
 			return new WP_Error( $parser_results->get_error_code(), $parser_results->get_error_message(), $wp_error_data );
-		}
-
-		$parse_time    = microtime( true ) - $parse_time_start;
-		$parse_time_ms = floor( $parse_time * 1000 );
-
-		if ( $parse_time_ms > WPCOMVIP__BLOCK_DATA_API__PARSE_TIME_ERROR_MS ) {
-			$error_message = sprintf( 'Parse time for post ID %d exceeded threshold: %dms', $post_id, $parse_time_ms );
-
-			// Record error silently, still return results.
-			Analytics::record_error( new WP_Error( 'vip-block-data-api-parser-time', $error_message ) );
 		}
 
 		return $parser_results;
@@ -222,9 +208,7 @@ class RestApi {
 			$request->set_param( 'context', 'view' );
 
 			return true === $rest_controller->get_item_permissions_check( $request );
-		} catch ( Throwable $error ) {
-			Analytics::record_error( new WP_Error( 'vip-block-data-api-rest-controller-error', sprintf( 'REST controller for post ID %d failed during permission check: %s', $post->ID, $error->getMessage() ) ) );
-
+		} catch ( Throwable ) {
 			return false;
 		}
 	}

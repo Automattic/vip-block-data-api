@@ -33,6 +33,7 @@ tests/
   parser/                        # Parser integration tests
     sources/                     # Per-attribute-source-type tests (11 files)
     blocks/                      # Per-block-type tests
+  analytics/                     # Analytics tests
   graphql/                       # GraphQL API tests
   rest/                          # REST API tests
   mocks/                         # Test mocks (e.g. GraphQLRelay)
@@ -57,7 +58,6 @@ When a request hits `GET /wp-json/vip-block-data-api/v1/posts/{id}/blocks`:
 1. **`RestApi::permission_callback()`** — fires `vip_block_data_api__rest_permission_callback` filter
 2. **`RestApi::get_block_content()`** — validates post ID (fires `vip_block_data_api__rest_validate_post_id`), creates `new ContentParser()`, calls `->parse($post->post_content, $post_id, $filter_options)`
 3. **`ContentParser::parse()`** — runs the parsing flow described above, fires `vip_block_data_api__after_parse_blocks` on the result before returning
-4. **`RestApi`** measures parse time and logs `vip-block-data-api-parser-time` analytics error if it exceeds 500ms (configurable via `WPCOMVIP__BLOCK_DATA_API__PARSE_TIME_ERROR_MS`)
 
 ### APIs
 
@@ -286,6 +286,7 @@ public function test_my_filter() {
 - General parser tests → `tests/parser/test-{feature}.php`
 - GraphQL tests → `tests/graphql/test-graphql-api-{version}.php`
 - REST tests → `tests/rest/test-rest-api.php`
+- Analytics tests → `tests/analytics/test-analytics.php`
 
 ### Naming conventions
 
@@ -303,7 +304,6 @@ The plugin returns `WP_Error` instances with these codes:
 | `vip-block-data-api-no-blocks` | 400 | Post content has no block data (classic editor or pre-Gutenberg content) |
 | `vip-block-data-api-parser-error` | 500 | Unexpected exception during block parsing (stack trace logged server-side) |
 | `vip-block-data-api-invalid-params` | 400 | Both `include` and `exclude` query params provided simultaneously |
-| `vip-block-data-api-parser-time` | — | Parse time exceeded threshold (500ms); logged as analytics error, does **not** fail the request |
 
 ## Debugging
 
