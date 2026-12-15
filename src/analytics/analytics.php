@@ -44,24 +44,26 @@ class Analytics {
 	}
 
 	/**
-	 * Record an error if it's allowed, for VIP sites only. For non-VIP sites, this is a no-op.
-	 * 
+	 * Log an error as an E_USER_WARNING and, on VIP sites, queue the error analytics pixel.
+	 * The 'vip-block-data-api-no-blocks' error is skipped entirely (no log, no pixel).
+	 *
 	 * @param WP_Error $error Error to record.
 	 *
 	 * @return void
 	 */
 	public static function record_error( $error ) {
+		// Expected, client-side errors are neither logged nor sent to analytics.
+		if ( 'vip-block-data-api-no-blocks' === $error->get_error_code() ) {
+			return;
+		}
+
 		$error_data    = $error->get_error_data();
 		$error_details = isset( $error_data['details'] ) ? sprintf( ' - %s', ( $error_data['details'] ) ) : '';
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		trigger_error( sprintf( 'vip-block-data-api (%s): %s - %s%s', WPCOMVIP__BLOCK_DATA_API__PLUGIN_VERSION, $error->get_error_code(), $error->get_error_message(), $error_details ), E_USER_WARNING );
 
-		$is_skippable_error_for_analytics = in_array( $error->get_error_code(), [
-			'vip-block-data-api-no-blocks',
-		] );
-
-		if ( self::is_wpvip_site() && ! $is_skippable_error_for_analytics ) {
+		if ( self::is_wpvip_site() ) {
 			// Record error data from WPVIP for follow-up.
 			self::$analytics_to_send[ WPCOMVIP__BLOCK_DATA_API__STAT_NAME__ERROR ] = constant( 'FILES_CLIENT_SITE_ID' );
 		}

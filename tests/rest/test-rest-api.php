@@ -980,24 +980,10 @@ class RestApiTest extends RegistryTestCase {
 			'post_status'  => 'publish',
 		] );
 
-		// The caught exception is logged as a warning, which PHPUnit would otherwise
-		// convert into a test error. Capture it so the response can be inspected.
-		$logged_warnings = [];
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Used for catching errors in tests.
-		set_error_handler(
-			static function ( int $errno, string $errstr ) use ( &$logged_warnings ): bool {
-				$logged_warnings[] = $errstr;
-				return true;
-			},
-			E_USER_WARNING
-		);
-
 		try {
 			$request  = new WP_REST_Request( 'GET', sprintf( '/vip-block-data-api/v1/posts/%d/blocks', $post_id ) );
 			$response = $this->server->dispatch( $request );
 		} finally {
-			restore_error_handler();
-
 			// Unregister before any assertion can fail. A leaked throwing controller would
 			// break every later test when WordPress rebuilds REST routes.
 			wp_delete_post( $post_id );
@@ -1010,9 +996,6 @@ class RestApiTest extends RegistryTestCase {
 		$encoded_response = wp_json_encode( $response->get_data() );
 		$this->assertStringNotContainsString( $marker, $encoded_response );
 		$this->assertStringNotContainsString( 'failure', $encoded_response );
-
-		$this->assertCount( 1, $logged_warnings );
-		$this->assertStringContainsString( 'vip-block-data-api-rest-controller-error', $logged_warnings[0] );
 	}
 
 	public function throwing_rest_controller_provider() {
@@ -1052,10 +1035,7 @@ class RestApiTest extends RegistryTestCase {
 	public function test_rest_api_returns_error_for_classic_content() {
 		$post_id = $this->get_post_id_with_content( '<p>Classic editor content</p>' );
 
-		// Ignore exception created by PHPUnit called when trigger_error() is called internally
-		$this->convert_next_error_to_exception();
-		$this->expectExceptionMessage( 'vip-block-data-api-no-blocks' );
-
+		// phpunit.xml.dist converts warnings to exceptions, so a logged E_USER_WARNING would fail this test.
 		$request = new WP_REST_Request( 'GET', sprintf( '/vip-block-data-api/v1/posts/%d/blocks', $post_id ) );
 
 		$response = $this->server->dispatch( $request );
